@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriPlan - Planejador de Dieta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f9f0;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+        }
+        
+        .food-item {
+            transition: all 0.3s ease;
+        }
+        
+        .food-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .meal-card {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .meal-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .macro-pill {
+            border-radius: 9999px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .protein { background-color: #fee2e2; color: #991b1b; }
+        .carbs { background-color: #e0f2fe; color: #0369a1; }
+        .fat { background-color: #fef3c7; color: #92400e; }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 50;
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        .tab-active {
+            border-bottom: 2px solid #16a34a;
+            color: #16a34a;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="gradient-bg text-white py-6">
+            <div class="container mx-auto px-4">
+                <div class="flex items-center justify-center mb-2">
+                    <svg class="w-10 h-10 mr-2" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="45" fill="#ffffff"/>
+                        <path d="M30,35 C30,25 40,20 50,20 C60,20 70,25 70,35 C70,45 60,50 50,50 C40,50 30,45 30,35" fill="#22c55e"/>
+                        <path d="M30,65 C30,55 40,50 50,50 C60,50 70,55 70,65 C70,75 60,80 50,80 C40,80 30,75 30,65" fill="#16a34a"/>
+                        <circle cx="50" cy="35" r="5" fill="#ffffff"/>
+                        <circle cx="50" cy="65" r="5" fill="#ffffff"/>
+                    </svg>
+                    <h1 class="text-3xl font-bold">NutriPlan</h1>
+                </div>
+                <p class="text-center mt-2 opacity-90">Planejador de Dieta Personalizada</p>
+            </div>
+        </header>
+        
+        <!-- Main Content -->
+        <main class="container mx-auto px-4 py-8 flex-grow">
+            <!-- Tabs -->
+            <div class="bg-white rounded-lg shadow-md mb-8">
+                <div class="flex border-b">
+                    <button id="tab-planner" class="tab-active px-6 py-4 text-gray-700 focus:outline-none">
+                        Planejador de Dieta
+                    </button>
+                    <button id="tab-database" class="px-6 py-4 text-gray-500 hover:text-gray-700 focus:outline-none">
+                        Banco de Alimentos
+                    </button>
+                </div>
+                
+                <!-- Tab Content: Planejador de Dieta -->
+                <div id="content-planner" class="p-6">
+                    <!-- Input Form -->
+                    <div id="inputForm" class="mb-8">
+                        <h2 class="text-xl font-semibold mb-4 text-gray-800">Defina suas metas diárias</h2>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="calories" class="block text-sm font-medium text-gray-700 mb-1">Calorias diárias</label>
+                                <input type="number" id="calories" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" placeholder="Ex: 2000" value="2000">
+                            </div>
+                            
+                            <div class="grid grid-cols-3 gap-4">
+                                <div>
+                                    <label for="carbs" class="block text-sm font-medium text-gray-700 mb-1">Carboidratos (%)</label>
+                                    <input type="number" id="carbs" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" placeholder="Ex: 40" value="40">
+                                </div>
+                                <div>
+                                    <label for="protein" class="block text-sm font-medium text-gray-700 mb-1">Proteínas (%)</label>
+                                    <input type="number" id="protein" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" placeholder="Ex: 30" value="30">
+                                </div>
+                                <div>
+                                    <label for="fat" class="block text-sm font-medium text-gray-700 mb-1">Gorduras (%)</label>
+                                    <input type="number" id="fat" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" placeholder="Ex: 30" value="30">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+                            <div class="text-sm text-gray-500">
+                                <span id="macroValidation" class="hidden text-red-500 font-medium">A soma dos macronutrientes deve ser 100%</span>
+                            </div>
+                            <button id="generateBtn" class="px-6 py-3 bg-green-600 text-white font-medium rounded-md hover:bg-green-700 transition-colors">
+                                Gerar Plano Alimentar
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Results Section -->
+                    <div id="resultsSection" class="hidden">
+                        <!-- Summary Card -->
+                        <div id="summaryCard" class="bg-white rounded-lg p-6 shadow-md mb-8">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4">
+                                <h2 class="text-xl font-semibold text-gray-800">Resumo do Plano Alimentar</h2>
+                                <div class="flex gap-2 mt-2 md:mt-0">
+                                    <button id="printBtn" class="px-4 py-2 bg-gray-100 text-gray-700 font-medium rounded-md hover:bg-gray-200 transition-colors flex items-center gap-1">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2z" />
+                                        </svg>
+                                        Imprimir
+                                    </button>
+                                    <button id="regenerateBtn" class="px-4 py-2 bg-green-600 text-white font-medium rounded-md hover:bg-green-700 transition-colors flex items-center gap-1">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                        </svg>
+                                        Gerar Novo
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <p class="text-sm text-gray-500">Calorias Diárias</p>
+                                    <p id="summaryCalories" class="text-2xl font-bold text-gray-800">2000 kcal</p>
+                                </div>
+                                <div class="bg-blue-50 p-4 rounded-lg">
+                                    <p class="text-sm text-gray-500">Carboidratos</p>
+                                    <p id="summaryCarbs" class="text-2xl font-bold text-blue-800">200g (40%)</p>
+                                </div>
+                                <div class="bg-red-50 p-4 rounded-lg">
+                                    <p class="text-sm text-gray-500">Proteínas</p>
+                                    <p id="summaryProtein" class="text-2xl font-bold text-red-800">150g (30%)</p>
+                                </div>
+                                <div class="bg-yellow-50 p-4 rounded-lg">
+                                    <p class="text-sm text-gray-500">Gorduras</p>
+                                    <p id="summaryFat" class="text-2xl font-bold text-yellow-800">67g (30%)</p>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <p class="text-sm font-medium text-gray-700 mb-2">Distribuição de Macronutrientes</p>
+                                <div class="w-full h-5 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="flex h-full">
+                                        <div id="chart-carbs" class="bg-blue-500 h-full" style="width: 40%"></div>
+                                        <div id="chart-protein" class="bg-red-500 h-full" style="width: 30%"></div>
+                                        <div id="chart-fat" class="bg-yellow-500 h-full" style="width: 30%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between mt-2 text-xs text-gray-500">
+                                    <div class="flex items-center">
+                                        <div class="w-3 h-3 bg-blue-500 rounded-full mr-1"></div>
+                                        <span>Carboidratos</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <div class="w-3 h-3 bg-red-500 rounded-full mr-1"></div>
+                                        <span>Proteínas</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <div class="w-3 h-3 bg-yellow-500 rounded-full mr-1"></div>
+                                        <span>Gorduras</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-md">
+                                <div class="flex">
+                                    <div class="flex-shrink-0">
+                                        <svg class="h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                        </svg>
+                                    </div>
+                                    <div class="ml-3">
+                                        <p class="text-sm text-blue-700">
+                                            Este plano é apenas uma sugestão. Consulte um nutricionista para um plano personalizado às suas necessidades específicas.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Meal Plan -->
+                        <div id="mealPlan">
+                            <h2 class="text-2xl font-bold mb-6 text-gray-800">Plano Alimentar Diário</h2>
+                            
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                                <!-- Café da Manhã -->
+                                <div class="meal-card bg-white">
+                                    <div class="bg-gradient-to-r from-amber-100 to-amber-200 p-4">
+                                        <h3 class="text-lg font-semibold text-amber-800">Café da Manhã</h3>
+                                        <div class="flex gap-2 mt-2">
+                                            <span class="macro-pill carbs" id="breakfast-carbs">30g Carbs</span>
+                                            <span class="macro-pill protein" id="breakfast-protein">20g Prot</span>
+                                            <span class="macro-pill fat" id="breakfast-fat">10g Gord</span>
+                                        </div>
+                                    </div>
+                                    <div class="p-4">
+                                        <ul id="breakfast-foods" class="space-y-2">
+                                            <!-- Preenchido via JavaScript -->
+                                        </ul>
+                                        
+                                        <div class="mt-4 flex justify-end">
+                                            <button class="add-food-btn px-3 py-2 bg-green-600 text-white text-sm rounded-md hover:bg-green-700 transition-colors" data-meal="breakfast">
+                                                + Adicionar Alimento
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Almoço -->
+                                <div class="meal-card bg-white">
+                                    <div class="bg-gradient-to-r from-blue-100 to-blue-200 p-4">
+                                        <h3 class="text-lg font-semibold text-blue-800">Almoço</h3>
+                                        <div class="flex gap-2 mt-2">
+                                            <span class="macro-pill carbs" id="lunch-carbs">60g Carbs</span>
+                                            <span class="macro-pill protein" id="lunch-protein">40g Prot</span>
+                                            <span class="macro-pill fat" id="lunch-fat">15g Gord</span>
+                                        </div>
+                                    </div>
+                                    <div class="p-4">
+                                        <ul id="lunch-foods" class="space-y-2">
+                                            <!-- Preenchido via JavaScript -->
+                                        </ul>
+                                        
+                                        <div class="mt-4 flex justify-end">
+                                            <button class="add-food-btn px-3 py-2 bg-green-600 text-white text-sm rounded-md hover:bg-green-700 transition-colors" data-meal="lunch">
+                                                + Adicionar Alimento
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Lanche -->
+                                <div class="meal-card bg-white">
+                                    <div class="bg-gradient-to-r from-purple-100 to-purple-200 p-4">
+                                        <h3 class="text-lg font-semibold text-purple-800">Lanche</h3>
+                                        <div class="flex gap-2 mt-2">
+                                            <span class="macro-pill carbs" id="snack-carbs">25g Carbs</span>
+                                            <span class="macro-pill protein" id="snack-protein">15g Prot</span>
+                                            <span class="macro-pill fat" id="snack-fat">8g Gord</span>
+                                        </div>
+                                    </div>
+                                    <div class="p-4">
+                                        <ul id="snack-foods" class="space-y-2">
+                                            <!-- Preenchido via JavaScript -->
+                                        </ul>
+                                        
+                                        <div class="mt-4 flex justify-end">
+                                            <button class="add-food-btn px-3 py-2 bg-green-600 text-white text-sm rounded-md hover:bg-green-700 transition-colors" data-meal="snack">
+                                                + Adicionar Alimento
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Jantar -->
+                                <div class="meal-card bg-white">
+                                    <div class="bg-gradient-to-r from-indigo-100 to-indigo-200 p-4">
+                                        <h3 class="text-lg font-semibold text-indigo-800">Jantar</h3>
+                                        <div class="flex gap-2 mt-2">
+                                            <span class="macro-pill carbs" id="dinner-carbs">45g Carbs</span>
+                                            <span class="macro-pill protein" id="dinner-protein">35g Prot</span>
+                                            <span class="macro-pill fat" id="dinner-fat">12g Gord</span>
+                                        </div>
+                                    </div>
+                                    <div class="p-4">
+                                        <ul id="dinner-foods" class="space-y-2">
+                                            <!-- Preenchido via JavaScript -->
+                                        </ul>
+                                        
+                                        <div class="mt-4 flex justify-end">
+                                            <button class="add-food-btn px-3 py-2 bg-green-600 text-white text-sm rounded-md hover:bg-green-700 transition-colors" data-meal="dinner">
+                                                + Adicionar Alimento
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Tab Content: Banco de Alimentos -->
+                <div id="content-database" class="p-6 hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-gray-800">Banco de Alimentos</h2>
+                        <button id="addFoodBtn" class="px-4 py-2 bg-green-600 text-white font-medium rounded-md hover:bg-green-700 transition-colors flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                            </svg>
+                            Adicionar Alimento
+                        </button>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="flex gap-2 mb-4">
+                            <input type="text" id="searchFood" class="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" placeholder="Buscar alimento...">
+                            <select id="filterCategory" class="px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500">
+                                <option value="">Todas categorias</option>
+                                <option value="protein">Proteínas</option>
+                                <option value="carbs">Carboidratos</option>
+                                <option value="fat">Gorduras</option>
+                                <option value="fruit">Frutas</option>
+                                <option value="vegetable">Vegetais</option>
+                                <option value="dairy">Laticínios</option>
+                                <option value="beverage">Bebidas</option>
+                                <option value="functional">Funcionais</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="bg-gray-50">
+                                        <th class="px-4 py-3 text-left">Nome</th>
+                                        <th class="px-4 py-3 text-left">Categoria</th>
+                                        <th class="px-4 py-3 text-left">Porção</th>
+                                        <th class="px-4 py-3 text-left">Calorias</th>
+                                        <th class="px-4 py-3 text-left">Carbs (g)</th>
+                                        <th class="px-4 py-3 text-left">Prot (g)</th>
+                                        <th class="px-4 py-3 text-left">Gord (g)</th>
+                                        <th class="px-4 py-3 text-center">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="foodDatabaseTable">
+                                    <!-- Preenchido via JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="bg-gray-800 text-white py-6 mt-auto">
+            <div class="container mx-auto px-4 text-center">
+                <div class="flex justify-center items-center mb-2">
+                    <svg class="w-8 h-8 mr-2" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="45" fill="#ffffff"/>
+                        <path d="M30,35 C30,25 40,20 50,20 C60,20 70,25 70,35 C70,45 60,50 50,50 C40,50 30,45 30,35" fill="#22c55e"/>
+                        <path d="M30,65 C30,55 40,50 50,50 C60,50 70,55 70,65 C70,75 60,80 50,80 C40,80 30,75 30,65" fill="#16a34a"/>
+                        <circle cx="50" cy="35" r="5" fill="#ffffff"/>
+                        <circle cx="50" cy="65" r="5" fill="#ffffff"/>
+                    </svg>
+                    <p class="text-xl font-bold">NutriPlan</p>
+                </div>
+                <p class="text-sm mt-2 text-gray-400">Esta ferramenta é apenas para fins informativos e não substitui o aconselhamento profissional.</p>
+            </div>
+        </footer>
+        
+        <!-- Modal: Adicionar/Editar Alimento -->
+        <div id="foodModal" class="modal">
+            <div class="modal-content fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 id="foodModalTitle" class="text-xl font-semibold text-gray-800">Adicionar Alimento</h2>
+                    <button id="closeFoodModal" class="text-gray-500 hover:text-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                
+                <form id="foodForm" class="space-y-4">
+                    <input type="hidden" id="foodId">
+                    
+                    <div>
+                        <label for="foodName" class="block text-sm font-medium text-gray-700 mb-1">Nome do Alimento</label>
+                        <input type="text" id="foodName" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" required>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="foodCategory" class="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
+                            <select id="foodCategory" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" required>
+                                <option value="protein">Proteínas</option>
+                                <option value="carbs">Carboidratos</option>
+                                <option value="fat">Gorduras</option>
+                                <option value="fruit">Frutas</option>
+                                <option value="vegetable">Vegetais</option>
+                                <option value="dairy">Laticínios</option>
+                                <option value="beverage">Bebidas</option>
+                                <option value="functional">Funcionais</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="foodPortion" class="block text-sm font-medium text-gray-700 mb-1">Porção (ex: 100g)</label>
+                            <input type="text" id="foodPortion" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" value="100g" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label for="foodCalories" class="block text-sm font-medium text-gray-700 mb-1">Calorias</label>
+                            <input type="number" id="foodCalories" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" required>
+                        </div>
+                        
+                        <div>
+                            <label for="foodCarbs" class="block text-sm font-medium text-gray-700 mb-1">Carboidratos (g)</label>
+                            <input type="number" id="foodCarbs" step="0.1" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" required>
+                        </div>
+                        
+                        <div>
+                            <label for="foodProtein" class="block text-sm font-medium text-gray-700 mb-1">Proteínas (g)</label>
+                            <input type="number" id="foodProtein" step="0.1" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" required>
+                        </div>
+                        
+                        <div>
+                            <label for="foodFat" class="block text-sm font-medium text-gray-700 mb-1">Gorduras (g)</label>
+                            <input type="number" id="foodFat" step="0.1" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" required>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end gap-2">
+                        <button type="button" id="cancelFoodBtn" class="px-4 py-2 bg-gray-100 text-gray-700 font-medium rounded-md hover:bg-gray-200 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-green-600 text-white font-medium rounded-md hover:bg-green-700 transition-colors">
+                            Salvar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Modal: Adicionar Alimento à Refeição -->
+        <div id="addToMealModal" class="modal">
+            <div class="modal-content fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 id="addToMealTitle" class="text-xl font-semibold text-gray-800">Adicionar Alimento à Refeição</h2>
+                    <button id="closeAddToMealModal" class="text-gray-500 hover:text-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                
+                <div class="mb-4">
+                    <input type="text" id="searchMealFood" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" placeholder="Buscar alimento...">
+                </div>
+                
+                <div class="max-h-60 overflow-y-auto mb-4">
+                    <ul id="mealFoodList" class="divide-y divide-gray-200">
+                        <!-- Preenchido via JavaScript -->
+                    </ul>
+                </div>
+                
+                <div id="selectedFoodSection" class="border-t pt-4 hidden">
+                    <h3 class="font-medium text-gray-700 mb-2">Alimento Selecionado</h3>
+                    <p id="selectedFoodName" class="font-semibold"></p>
+                    
+                    <div class="mt-4">
+                        <label for="foodQuantity" class="block text-sm font-medium text-gray-700 mb-1">Quantidade (g)</label>
+                        <input type="number" id="foodQuantity" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500" value="100">
+                    </div>
+                    
+                    <div class="grid grid-cols-4 gap-4 mt-4">
+                        <div>
+                            <p class="text-sm text-gray-500">Calorias</p>
+                            <p id="calculatedCalories" class="font-semibold">0 kcal</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Carboidratos</p>
+                            <p id="calculatedCarbs" class="font-semibold">0g</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Proteínas</p>
+                            <p id="calculatedProtein" class="font-semibold">0g</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Gorduras</p>
+                            <p id="calculatedFat" class="font-semibold">0g</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end mt-4">
+                        <button id="addToMealBtn" class="px-4 py-2 bg-green-600 text-white font-medium rounded-md hover:bg-green-700 transition-colors">
+                            Adicionar à Refeição
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Banco de dados de alimentos extenso com base nos dados fornecidos
+        let foodDatabase = [
+            // PROTEÍNAS
+            { id: "p1", name: "Peito de frango grelhado", category: "protein", calories: 165, protein: 31, carbs: 0, fat: 3.6, portion: "100g" },
+            { id: "p2", name: "Carne magra", category: "protein", calories: 187, protein: 26.4, carbs: 0, fat: 9.2, portion: "100g" },
+            { id: "p3", name: "Patinho", category: "protein", calories: 179, protein: 30.4, carbs: 0, fat: 5.8, portion: "100g" },
+            { id: "p4", name: "Salmão", category: "protein", calories: 206, protein: 22, carbs: 0, fat: 13, portion: "100g" },
+            { id: "p5", name: "Tilápia", category: "protein", calories: 96, protein: 20.1, carbs: 0, fat: 1.7, portion: "100g" },
+            { id: "p6", name: "Atum em água", category: "protein", calories: 116, protein: 25, carbs: 0, fat: 1, portion: "100g" },
+            { id: "p7", name: "Sardinha fresca", category: "protein", calories: 208, protein: 24.6, carbs: 0, fat: 11.5, portion: "100g" },
+            { id: "p8", name: "Ovo cozido", category: "protein", calories: 78, protein: 6.3, carbs: 0.6, fat: 5.3, portion: "50g (1 unidade)" },
+            { id: "p9", name: "Clara de ovo", category: "protein", calories: 17, protein: 3.6, carbs: 0.2, fat: 0.1, portion: "30g (1 unidade)" },
+            { id: "p10", name: "Tofu", category: "protein", calories: 76, protein: 8, carbs: 2, fat: 4.5, portion: "100g" },
+            { id: "p11", name: "Proteína de soja", category: "protein", calories: 335, protein: 36, carbs: 30, fat: 9, portion: "100g" },
+            { id: "p12", name: "Whey protein", category: "protein", calories: 113, protein: 27, carbs: 1, fat: 0.2, portion: "30g (1 scoop)" },
+            { id: "p13", name: "Presunto magro", category: "protein", calories: 107, protein: 18.5, carbs: 0.8, fat: 3.2, portion: "100g" },
+            { id: "p14", name: "Peito de peru defumado", category: "protein", calories: 104, protein: 17, carbs: 2, fat: 3, portion: "100g" },
+            { id: "p15", name: "Lombo suíno", category: "protein", calories: 242, protein: 27, carbs: 0, fat: 14, portion: "100g" },
+            { id: "p16", name: "Proteína vegetal em pó", category: "protein", calories: 110, protein: 21, carbs: 4, fat: 1.5, portion: "30g" },
+            
+            // LATICÍNIOS
+            { id: "d1", name: "Leite integral", category: "dairy", calories: 61, protein: 3.2, carbs: 4.7, fat: 3.3, portion: "100ml" },
+            { id: "d2", name: "Leite desnatado", category: "dairy", calories: 35, protein: 3.4, carbs: 5, fat: 0.1, portion: "100ml" },
+            { id: "d3", name: "Iogurte natural", category: "dairy", calories: 61, protein: 3.5, carbs: 4.7, fat: 3.3, portion: "100g" },
+            { id: "d4", name: "Kefir", category: "dairy", calories: 65, protein: 3.3, carbs: 4.5, fat: 3.5, portion: "100g" },
+            { id: "d5", name: "Queijo cottage", category: "dairy", calories: 98, protein: 11.1, carbs: 3.4, fat: 4.3, portion: "100g" },
+            { id: "d6", name: "Ricota", category: "dairy", calories: 174, protein: 11.3, carbs: 5.1, fat: 13, portion: "100g" },
+            { id: "d7", name: "Muçarela de búfala", category: "dairy", calories: 280, protein: 22, carbs: 2, fat: 21, portion: "100g" },
+            
+            // CARBOIDRATOS
+            { id: "c1", name: "Arroz integral", category: "carbs", calories: 112, protein: 2.6, carbs: 23.5, fat: 0.9, portion: "100g" },
+            { id: "c2", name: "Arroz branco", category: "carbs", calories: 130, protein: 2.7, carbs: 28, fat: 0.3, portion: "100g" },
+            { id: "c3", name: "Batata-doce", category: "carbs", calories: 86, protein: 1.6, carbs: 20.1, fat: 0.1, portion: "100g" },
+            { id: "c4", name: "Batata inglesa", category: "carbs", calories: 77, protein: 2, carbs: 17, fat: 0.1, portion: "100g" },
+            { id: "c5", name: "Mandioca", category: "carbs", calories: 120, protein: 0.6, carbs: 28.2, fat: 0.3, portion: "100g" },
+            { id: "c6", name: "Inhame", category: "carbs", calories: 118, protein: 1.5, carbs: 27.6, fat: 0.1, portion: "100g" },
+            { id: "c7", name: "Abóbora cabotiá", category: "carbs", calories: 40, protein: 1, carbs: 8.7, fat: 0.1, portion: "100g" },
+            { id: "c8", name: "Abóbora moranga", category: "carbs", calories: 26, protein: 1, carbs: 6.5, fat: 0.1, portion: "100g" },
+            { id: "c9", name: "Milho verde", category: "carbs", calories: 96, protein: 3.4, carbs: 21, fat: 1.2, portion: "100g" },
+            { id: "c10", name: "Pipoca sem óleo", category: "carbs", calories: 387, protein: 12.9, carbs: 77.9, fat: 4.5, portion: "100g" },
+            { id: "c11", name: "Pão integral", category: "carbs", calories: 247, protein: 13, carbs: 41, fat: 3.4, portion: "100g" },
+            { id: "c12", name: "Pão de fermentação natural", category: "carbs", calories: 250, protein: 9, carbs: 48, fat: 2.5, portion: "100g" },
+            { id: "c13", name: "Wrap integral", category: "carbs", calories: 210, protein: 6, carbs: 35, fat: 5, portion: "60g (1 unidade)" },
+            { id: "c14", name: "Tapioca", category: "carbs", calories: 130, protein: 0.3, carbs: 32, fat: 0.1, portion: "30g (1 unidade)" },
+            { id: "c15", name: "Cuscuz nordestino", category: "carbs", calories: 112, protein: 2.1, carbs: 23.9, fat: 0.6, portion: "100g" },
+            { id: "c16", name: "Macarrão integral", category: "carbs", calories: 158, protein: 5.8, carbs: 31, fat: 0.9, portion: "100g" },
+            { id: "c17", name: "Massa de arroz", category: "carbs", calories: 138, protein: 2.8, carbs: 30, fat: 0.5, portion: "100g" },
+            { id: "c18", name: "Lasanha integral", category: "carbs", calories: 165, protein: 6.5, carbs: 32, fat: 1.2, portion: "100g" },
+            { id: "c19", name: "Nhoque de batata", category: "carbs", calories: 153, protein: 3.5, carbs: 29, fat: 2.5, portion: "100g" },
+            { id: "c20", name: "Quinoa branca", category: "carbs", calories: 120, protein: 4.4, carbs: 21.3, fat: 1.9, portion: "100g" },
+            { id: "c21", name: "Quinoa vermelha", category: "carbs", calories: 123, protein: 4.6, carbs: 21.5, fat: 2, portion: "100g" },
+            { id: "c22", name: "Grão-de-bico", category: "carbs", calories: 164, protein: 8.9, carbs: 27, fat: 2.6, portion: "100g" },
+            { id: "c23", name: "Lentilha", category: "carbs", calories: 116, protein: 9, carbs: 20, fat: 0.4, portion: "100g" },
+            { id: "c24", name: "Ervilha", category: "carbs", calories: 81, protein: 5.4, carbs: 14, fat: 0.4, portion: "100g" },
+            { id: "c25", name: "Feijão preto", category: "carbs", calories: 132, protein: 8.7, carbs: 23.7, fat: 0.5, portion: "100g" },
+            { id: "c26", name: "Feijão carioca", category: "carbs", calories: 128, protein: 7.8, carbs: 22.8, fat: 0.5, portion: "100g" },
+            
+            // VEGETAIS
+            { id: "v1", name: "Cenoura", category: "vegetable", calories: 35, protein: 0.8, carbs: 8, fat: 0.2, portion: "100g" },
+            { id: "v2", name: "Beterraba", category: "vegetable", calories: 43, protein: 1.6, carbs: 9.6, fat: 0.2, portion: "100g" },
+            { id: "v3", name: "Espinafre", category: "vegetable", calories: 23, protein: 2.9, carbs: 3.6, fat: 0.4, portion: "100g" },
+            { id: "v4", name: "Couve", category: "vegetable", calories: 49, protein: 4.3, carbs: 8.8, fat: 0.9, portion: "100g" },
+            { id: "v5", name: "Brócolis", category: "vegetable", calories: 35, protein: 2.4, carbs: 7, fat: 0.4, portion: "100g" },
+            { id: "v6", name: "Couve-flor", category: "vegetable", calories: 25, protein: 2, carbs: 5, fat: 0.1, portion: "100g" },
+            { id: "v7", name: "Alface", category: "vegetable", calories: 15, protein: 1.4, carbs: 2.9, fat: 0.2, portion: "100g" },
+            { id: "v8", name: "Rúcula", category: "vegetable", calories: 25, protein: 2.6, carbs: 3.7, fat: 0.7, portion: "100g" },
+            { id: "v9", name: "Agrião", category: "vegetable", calories: 32, protein: 2.3, carbs: 5.5, fat: 0.1, portion: "100g" },
+            { id: "v10", name: "Repolho", category: "vegetable", calories: 25, protein: 1.3, carbs: 5.8, fat: 0.1, portion: "100g" },
+            { id: "v11", name: "Chuchu", category: "vegetable", calories: 19, protein: 0.7, carbs: 4.5, fat: 0.1, portion: "100g" },
+            { id: "v12", name: "Pepino", category: "vegetable", calories: 15, protein: 0.7, carbs: 3.6, fat: 0.1, portion: "100g" },
+            { id: "v13", name: "Tomate", category: "vegetable", calories: 18, protein: 0.9, carbs: 3.9, fat: 0.2, portion: "100g" },
+            { id: "v14", name: "Abobrinha", category: "vegetable", calories: 17, protein: 1.2, carbs: 3.1, fat: 0.3, portion: "100g" },
+            { id: "v15", name: "Berinjela", category: "vegetable", calories: 25, protein: 1, carbs: 6, fat: 0.2, portion: "100g" },
+            { id: "v16", name: "Vagem", category: "vegetable", calories: 31, protein: 1.8, carbs: 7, fat: 0.1, portion: "100g" },
+            { id: "v17", name: "Pimentão", category: "vegetable", calories: 20, protein: 0.9, carbs: 4.6, fat: 0.2, portion: "100g" },
+            { id: "v18", name: "Cogumelos", category: "vegetable", calories: 22, protein: 3.1, carbs: 3.3, fat: 0.3, portion: "100g" },
+            { id: "v19", name: "Quiabo", category: "vegetable", calories: 33, protein: 1.9, carbs: 7.5, fat: 0.1, portion: "100g" },
+            { id: "v20", name: "Palmito", category: "vegetable", calories: 27, protein: 2.5, carbs: 4.5, fat: 0.2, portion: "100g" },
+            { id: "v21", name: "Cebola", category: "vegetable", calories: 40, protein: 1.1, carbs: 9.3, fat: 0.1, portion: "100g" },
+            { id: "v22", name: "Alho-poró", category: "vegetable", calories: 61, protein: 1.5, carbs: 14.2, fat: 0.3, portion: "100g" },
+            
+            // FRUTAS
+            { id: "fr1", name: "Banana", category: "fruit", calories: 89, protein: 1.1, carbs: 23, fat: 0.3, portion: "100g (1 unidade)" },
+            { id: "fr2", name: "Maçã", category: "fruit", calories: 52, protein: 0.3, carbs: 14, fat: 0.2, portion: "100g (1 unidade)" },
+            { id: "fr3", name: "Pera", category: "fruit", calories: 57, protein: 0.4, carbs: 15, fat: 0.1, portion: "100g (1 unidade)" },
+            { id: "fr4", name: "Manga", category: "fruit", calories: 60, protein: 0.8, carbs: 15, fat: 0.4, portion: "100g" },
+            { id: "fr5", name: "Melão", category: "fruit", calories: 34, protein: 0.8, carbs: 8, fat: 0.2, portion: "100g" },
+            { id: "fr6", name: "Melancia", category: "fruit", calories: 30, protein: 0.6, carbs: 7.6, fat: 0.2, portion: "100g" },
+            { id: "fr7", name: "Morango", category: "fruit", calories: 32, protein: 0.7, carbs: 7.7, fat: 0.3, portion: "100g" },
+            { id: "fr8", name: "Uva", category: "fruit", calories: 67, protein: 0.6, carbs: 17, fat: 0.4, portion: "100g" },
+            { id: "fr9", name: "Kiwi", category: "fruit", calories: 61, protein: 1.1, carbs: 15, fat: 0.5, portion: "100g (1 unidade)" },
+            { id: "fr10", name: "Laranja", category: "fruit", calories: 47, protein: 0.9, carbs: 12, fat: 0.1, portion: "100g (1 unidade)" },
+            { id: "fr11", name: "Tangerina", category: "fruit", calories: 53, protein: 0.8, carbs: 13.3, fat: 0.3, portion: "100g (1 unidade)" },
+            { id: "fr12", name: "Abacaxi", category: "fruit", calories: 50, protein: 0.5, carbs: 13, fat: 0.1, portion: "100g" },
+            { id: "fr13", name: "Mamão", category: "fruit", calories: 43, protein: 0.5, carbs: 11, fat: 0.1, portion: "100g" },
+            { id: "fr14", name: "Goiaba", category: "fruit", calories: 68, protein: 2.6, carbs: 14, fat: 1, portion: "100g (1 unidade)" },
+            { id: "fr15", name: "Figo", category: "fruit", calories: 74, protein: 0.8, carbs: 19.2, fat: 0.3, portion: "100g" },
+            { id: "fr16", name: "Acerola", category: "fruit", calories: 33, protein: 0.4, carbs: 7.5, fat: 0.3, portion: "100g" },
+            { id: "fr17", name: "Maracujá", category: "fruit", calories: 97, protein: 2.2, carbs: 23.4, fat: 0.7, portion: "100g" },
+            { id: "fr18", name: "Ameixa", category: "fruit", calories: 46, protein: 0.7, carbs: 11.4, fat: 0.3, portion: "100g" },
+            { id: "fr19", name: "Nectarina", category: "fruit", calories: 44, protein: 1.1, carbs: 10.6, fat: 0.3, portion: "100g" },
+            
+            // GORDURAS
+            { id: "f1", name: "Castanha-do-pará", category: "fat", calories: 131, protein: 2.8, carbs: 2.4, fat: 13.2, portion: "20g" },
+            { id: "f2", name: "Castanha de caju", category: "fat", calories: 115, protein: 3.8, carbs: 6.1, fat: 9.2, portion: "20g" },
+            { id: "f3", name: "Amêndoas", category: "fat", calories: 115, protein: 4.2, carbs: 4.4, fat: 9.8, portion: "20g" },
+            { id: "f4", name: "Nozes", category: "fat", calories: 125, protein: 3, carbs: 3.3, fat: 12, portion: "20g" },
+            { id: "f5", name: "Avelã", category: "fat", calories: 126, protein: 3, carbs: 3.3, fat: 12.2, portion: "20g" },
+            { id: "f6", name: "Pistache", category: "fat", calories: 111, protein: 4.1, carbs: 5.5, fat: 9, portion: "20g" },
+            { id: "f7", name: "Chia", category: "fat", calories: 58, protein: 2, carbs: 4.2, fat: 3.7, portion: "10g" },
+            { id: "f8", name: "Linhaça", category: "fat", calories: 53, protein: 1.8, carbs: 2.9, fat: 4.2, portion: "10g" },
+            { id: "f9", name: "Sementes de girassol", category: "fat", calories: 58, protein: 2, carbs: 2, fat: 5, portion: "10g" },
+            { id: "f10", name: "Mix de nuts naturais", category: "fat", calories: 120, protein: 3.5, carbs: 3.8, fat: 10.5, portion: "20g" },
+            { id: "f11", name: "Pasta de amendoim integral", category: "fat", calories: 188, protein: 8, carbs: 6, fat: 16, portion: "30g (1 colher)" },
+            { id: "f12", name: "Tahine", category: "fat", calories: 177, protein: 5.4, carbs: 6.3, fat: 16, portion: "30g (1 colher)" },
+            { id: "f13", name: "Coco seco sem açúcar", category: "fat", calories: 100, protein: 1, carbs: 4, fat: 9.5, portion: "20g" },
+            { id: "f14", name: "Azeite de oliva", category: "fat", calories: 90, protein: 0, carbs: 0, fat: 10, portion: "10g (1 colher)" },
+            
+            // BEBIDAS
+            { id: "b1", name: "Água mineral", category: "beverage", calories: 0, protein: 0, carbs: 0, fat: 0, portion: "200ml" },
+            { id: "b2", name: "Água com gás", category: "beverage", calories: 0, protein: 0, carbs: 0, fat: 0, portion: "200ml" },
+            { id: "b3", name: "Água de coco", category: "beverage", calories: 19, protein: 0.7, carbs: 3.7, fat: 0.2, portion: "100ml" },
+            { id: "b4", name: "Chá verde", category: "beverage", calories: 1, protein: 0, carbs: 0.2, fat: 0, portion: "100ml" },
+            { id: "b5", name: "Chá de hibisco", category: "beverage", calories: 1, protein: 0, carbs: 0.1, fat: 0, portion: "100ml" },
+            { id: "b6", name: "Chá mate", category: "beverage", calories: 1, protein: 0, carbs: 0.2, fat: 0, portion: "100ml" },
+            { id: "b7", name: "Chá de camomila", category: "beverage", calories: 1, protein: 0, carbs: 0.2, fat: 0, portion: "100ml" },
+            { id: "b8", name: "Café preto sem açúcar", category: "beverage", calories: 2, protein: 0.1, carbs: 0, fat: 0, portion: "100ml" },
+            { id: "b9", name: "Suco natural", category: "beverage", calories: 45, protein: 0.7, carbs: 10.4, fat: 0.2, portion: "100ml" },
+            
+            // FUNCIONAIS E COMPLEMENTOS
+            { id: "fn1", name: "Granola sem açúcar", category: "functional", calories: 471, protein: 10.7, carbs: 64.4, fat: 19.5, portion: "100g" },
+            { id: "fn2", name: "Farelo de aveia", category: "functional", calories: 340, protein: 17, carbs: 66, fat: 7, portion: "100g" },
+            { id: "fn3", name: "Farinha de aveia", category: "functional", calories: 404, protein: 14.7, carbs: 68, fat: 9, portion: "100g" },
+            { id: "fn4", name: "Farinha de arroz", category: "functional", calories: 366, protein: 6, carbs: 80, fat: 1.4, portion: "100g" },
+            { id: "fn5", name: "Farinha de coco", category: "functional", calories: 354, protein: 18.3, carbs: 16, fat: 28, portion: "100g" },
+            { id: "fn6", name: "Farinha de banana verde", category: "functional", calories: 300, protein: 3.9, carbs: 76, fat: 0.5, portion: "100g" },
+            { id: "fn7", name: "Farinha de amêndoas", category: "functional", calories: 576, protein: 21, carbs: 22, fat: 49, portion: "100g" },
+            { id: "fn8", name: "Barrinha de proteína", category: "functional", calories: 120, protein: 10, carbs: 15, fat: 3, portion: "30g (1 unidade)" },
+            { id: "fn9", name: "Barrinha de cereal", category: "functional", calories: 120, protein: 2, carbs: 24, fat: 3, portion: "25g (1 unidade)" },
+            { id: "fn10", name: "Shake proteico", category: "functional", calories: 150, protein: 25, carbs: 5, fat: 3, portion: "300ml" },
+            { id: "fn11", name: "Bolinho proteico", category: "functional", calories: 180, protein: 15, carbs: 20, fat: 5, portion: "60g (1 unidade)" },
+            { id: "fn12", name: "Muffin funcional", category: "functional", calories: 160, protein: 12, carbs: 18, fat: 6, portion: "60g (1 unidade)" },
+            { id: "fn13", name: "Crepioca", category: "functional", calories: 150, protein: 10, carbs: 15, fat: 6, portion: "100g (1 porção)" },
+            { id: "fn14", name: "Panqueca proteica", category: "functional", calories: 180, protein: 15, carbs: 20, fat: 5, portion: "100g (1 porção)" },
+            { id: "fn15", name: "Arroz com vegetais", category: "functional", calories: 140, protein: 3, carbs: 30, fat: 1, portion: "100g" },
+            { id: "fn16", name: "Arroz com frango desfiado", category: "functional", calories: 180, protein: 15, carbs: 25, fat: 3, portion: "100g" },
+            { id: "fn17", name: "Arroz com lentilha", category: "functional", calories: 150, protein: 6, carbs: 30, fat: 1, portion: "100g" }
+        ];
+        
+        // Plano de refeições atual
+        let currentMealPlan = {
+            breakfast: { foods: [], totals: { calories: 0, carbs: 0, protein: 0, fat: 0 } },
+            lunch: { foods: [], totals: { calories: 0, carbs: 0, protein: 0, fat: 0 } },
+            snack: { foods: [], totals: { calories: 0, carbs: 0, protein: 0, fat: 0 } },
+            dinner: { foods: [], totals: { calories: 0, carbs: 0, protein: 0, fat: 0 } }
+        };
+        
+        // Variáveis para controle de modais
+        let currentMeal = '';
+        let selectedFoodId = '';
+        let editingFoodId = '';
+        let editingFoodIndex = -1;
+        
+        // Função para gerar ID único
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+        }
+        
+        // Função para obter nome da categoria
+        function getCategoryName(category) {
+            const categories = {
+                'protein': 'Proteínas',
+                'carbs': 'Carboidratos',
+                'fat': 'Gorduras',
+                'fruit': 'Frutas',
+                'vegetable': 'Vegetais',
+                'dairy': 'Laticínios',
+                'beverage': 'Bebidas',
+                'functional': 'Funcionais'
+            };
+            return categories[category] || category;
+        }
+        
+        // Função para calcular macronutrientes em gramas com base nas calorias e percentuais
+        function calculateMacros(calories, carbsPercentage, proteinPercentage, fatPercentage) {
+            const carbsGrams = Math.round((calories * (carbsPercentage / 100)) / 4);
+            const proteinGrams = Math.round((calories * (proteinPercentage / 100)) / 4);
+            const fatGrams = Math.round((calories * (fatPercentage / 100)) / 9);
+            
+            return {
+                carbsGrams,
+                proteinGrams,
+                fatGrams
+            };
+        }
+        
+        // Função para distribuir macros entre as refeições
+        function distributeMacros(totalCals, carbsGrams, proteinGrams, fatGrams) {
+            // Distribuição percentual por refeição
+            const mealDistribution = {
+                breakfast: { cals: 0.25, carbs: 0.25, protein: 0.2, fat: 0.25 },
+                lunch: { cals: 0.35, carbs: 0.35, protein: 0.35, fat: 0.3 },
+                snack: { cals: 0.15, carbs: 0.15, protein: 0.15, fat: 0.15 },
+                dinner: { cals: 0.25, carbs: 0.25, protein: 0.3, fat: 0.3 }
+            };
+            
+            const mealMacros = {};
+            
+            for (const meal in mealDistribution) {
+                const dist = mealDistribution[meal];
+                mealMacros[meal] = {
+                    calories: Math.round(totalCals * dist.cals),
+                    carbs: Math.round(carbsGrams * dist.carbs),
+                    protein: Math.round(proteinGrams * dist.protein),
+                    fat: Math.round(fatGrams * dist.fat)
+                };
+            }
+            
+            return mealMacros;
+        }
+        
+        // Função para selecionar alimentos para uma refeição com base nos macros desejados
+        function selectFoodsForMeal(targetCarbs, targetProtein, targetFat, mealType) {
+            const selectedFoods = [];
+            let currentCarbs = 0;
+            let currentProtein = 0;
+            let currentFat = 0;
+            let currentCalories = 0;
+            
+            // Definir categorias de alimentos por tipo de refeição
+            const mealCategories = {
+                breakfast: ["protein", "carbs", "dairy", "fruit", "functional"],
+                lunch: ["protein", "carbs", "vegetable"],
+                snack: ["fruit", "dairy", "functional", "fat"],
+                dinner: ["protein", "carbs", "vegetable"]
+            };
+            
+            // Selecionar proteínas primeiro (se aplicável)
+            if (mealCategories[mealType].includes("protein")) {
+                const proteins = foodDatabase.filter(food => food.category === "protein");
+                if (proteins.length > 0) {
+                    const randomProtein = proteins[Math.floor(Math.random() * proteins.length)];
+                    
+                    // Calcular quantidade para atingir aproximadamente 70% da proteína alvo
+                    const proteinPortion = Math.min(150, Math.round((targetProtein * 0.7) / randomProtein.protein * 100));
+                    const scaleFactor = proteinPortion / 100;
+                    
+                    selectedFoods.push({
+                        id: randomProtein.id,
+                        name: randomProtein.name,
+                        quantity: proteinPortion,
+                        calories: Math.round(randomProtein.calories * scaleFactor),
+                        carbs: Math.round(randomProtein.carbs * scaleFactor),
+                        protein: Math.round(randomProtein.protein * scaleFactor),
+                        fat: Math.round(randomProtein.fat * scaleFactor)
+                    });
+                    
+                    currentProtein += Math.round(randomProtein.protein * scaleFactor);
+                    currentCarbs += Math.round(randomProtein.carbs * scaleFactor);
+                    currentFat += Math.round(randomProtein.fat * scaleFactor);
+                    currentCalories += Math.round(randomProtein.calories * scaleFactor);
+                }
+            }
+            
+            // Selecionar carboidratos (se aplicável)
+            if (mealCategories[mealType].includes("carbs")) {
+                const carbs = foodDatabase.filter(food => food.category === "carbs");
+                if (carbs.length > 0) {
+                    const randomCarb = carbs[Math.floor(Math.random() * carbs.length)];
+                    
+                    // Calcular quantidade para atingir aproximadamente 80% do carboidrato alvo
+                    const carbPortion = Math.min(150, Math.round((targetCarbs * 0.8 - currentCarbs) / randomCarb.carbs * 100));
+                    const scaleFactor = carbPortion / 100;
+                    
+                    if (carbPortion > 0) {
+                        selectedFoods.push({
+                            id: randomCarb.id,
+                            name: randomCarb.name,
+                            quantity: carbPortion,
+                            calories: Math.round(randomCarb.calories * scaleFactor),
+                            carbs: Math.round(randomCarb.carbs * scaleFactor),
+                            protein: Math.round(randomCarb.protein * scaleFactor),
+                            fat: Math.round(randomCarb.fat * scaleFactor)
+                        });
+                        
+                        currentProtein += Math.round(randomCarb.protein * scaleFactor);
+                        currentCarbs += Math.round(randomCarb.carbs * scaleFactor);
+                        currentFat += Math.round(randomCarb.fat * scaleFactor);
+                        currentCalories += Math.round(randomCarb.calories * scaleFactor);
+                    }
+                }
+            }
+            
+            // Adicionar vegetais (se aplicável)
+            if (mealCategories[mealType].includes("vegetable")) {
+                const vegetables = foodDatabase.filter(food => food.category === "vegetable");
+                if (vegetables.length > 0) {
+                    const randomVegetable = vegetables[Math.floor(Math.random() * vegetables.length)];
+                    
+                    // Porção padrão de vegetais
+                    const vegPortion = 100;
+                    const scaleFactor = vegPortion / 100;
+                    
+                    selectedFoods.push({
+                        id: randomVegetable.id,
+                        name: randomVegetable.name,
+                        quantity: vegPortion,
+                        calories: Math.round(randomVegetable.calories * scaleFactor),
+                        carbs: Math.round(randomVegetable.carbs * scaleFactor),
+                        protein: Math.round(randomVegetable.protein * scaleFactor),
+                        fat: Math.round(randomVegetable.fat * scaleFactor)
+                    });
+                    
+                    currentProtein += Math.round(randomVegetable.protein * scaleFactor);
+                    currentCarbs += Math.round(randomVegetable.carbs * scaleFactor);
+                    currentFat += Math.round(randomVegetable.fat * scaleFactor);
+                    currentCalories += Math.round(randomVegetable.calories * scaleFactor);
+                }
+            }
+            
+            // Adicionar frutas (se aplicável)
+            if (mealCategories[mealType].includes("fruit")) {
+                const fruits = foodDatabase.filter(food => food.category === "fruit");
+                if (fruits.length > 0) {
+                    const randomFruit = fruits[Math.floor(Math.random() * fruits.length)];
+                    
+                    // Porção padrão de frutas
+                    const fruitPortion = 100;
+                    const scaleFactor = fruitPortion / 100;
+                    
+                    selectedFoods.push({
+                        id: randomFruit.id,
+                        name: randomFruit.name,
+                        quantity: fruitPortion,
+                        calories: Math.round(randomFruit.calories * scaleFactor),
+                        carbs: Math.round(randomFruit.carbs * scaleFactor),
+                        protein: Math.round(randomFruit.protein * scaleFactor),
+                        fat: Math.round(randomFruit.fat * scaleFactor)
+                    });
+                    
+                    currentProtein += Math.round(randomFruit.protein * scaleFactor);
+                    currentCarbs += Math.round(randomFruit.carbs * scaleFactor);
+                    currentFat += Math.round(randomFruit.fat * scaleFactor);
+                    currentCalories += Math.round(randomFruit.calories * scaleFactor);
+                }
+            }
+            
+            // Adicionar laticínios (se aplicável)
+            if (mealCategories[mealType].includes("dairy")) {
+                const dairy = foodDatabase.filter(food => food.category === "dairy");
+                if (dairy.length > 0) {
+                    const randomDairy = dairy[Math.floor(Math.random() * dairy.length)];
+                    
+                    // Porção padrão de laticínios
+                    const dairyPortion = randomDairy.name.includes("Queijo") ? 30 : 100;
+                    const scaleFactor = dairyPortion / 100;
+                    
+                    selectedFoods.push({
+                        id: randomDairy.id,
+                        name: randomDairy.name,
+                        quantity: dairyPortion,
+                        calories: Math.round(randomDairy.calories * scaleFactor),
+                        carbs: Math.round(randomDairy.carbs * scaleFactor),
+                        protein: Math.round(randomDairy.protein * scaleFactor),
+                        fat: Math.round(randomDairy.fat * scaleFactor)
+                    });
+                    
+                    currentProtein += Math.round(randomDairy.protein * scaleFactor);
+                    currentCarbs += Math.round(randomDairy.carbs * scaleFactor);
+                    currentFat += Math.round(randomDairy.fat * scaleFactor);
+                    currentCalories += Math.round(randomDairy.calories * scaleFactor);
+                }
+            }
+            
+            // Adicionar funcionais (se aplicável)
+            if (mealCategories[mealType].includes("functional")) {
+                const functional = foodDatabase.filter(food => food.category === "functional");
+                if (functional.length > 0) {
+                    // Chance de 50% de adicionar um item funcional
+                    if (Math.random() > 0.5) {
+                        const randomFunctional = functional[Math.floor(Math.random() * functional.length)];
+                        
+                        // Porção menor para funcionais
+                        const functionalPortion = 30;
+                        const scaleFactor = functionalPortion / 100;
+                        
+                        selectedFoods.push({
+                            id: randomFunctional.id,
+                            name: randomFunctional.name,
+                            quantity: functionalPortion,
+                            calories: Math.round(randomFunctional.calories * scaleFactor),
+                            carbs: Math.round(randomFunctional.carbs * scaleFactor),
+                            protein: Math.round(randomFunctional.protein * scaleFactor),
+                            fat: Math.round(randomFunctional.fat * scaleFactor)
+                        });
+                        
+                        currentProtein += Math.round(randomFunctional.protein * scaleFactor);
+                        currentCarbs += Math.round(randomFunctional.carbs * scaleFactor);
+                        currentFat += Math.round(randomFunctional.fat * scaleFactor);
+                        currentCalories += Math.round(randomFunctional.calories * scaleFactor);
+                    }
+                }
+            }
+            
+            // Adicionar gorduras (se aplicável)
+            if (mealCategories[mealType].includes("fat")) {
+                const fats = foodDatabase.filter(food => food.category === "fat");
+                if (fats.length > 0) {
+                    const randomFat = fats[Math.floor(Math.random() * fats.length)];
+                    
+                    // Porção padrão de gorduras
+                    const fatPortion = 20;
+                    const scaleFactor = fatPortion / 100;
+                    
+                    selectedFoods.push({
+                        id: randomFat.id,
+                        name: randomFat.name,
+                        quantity: fatPortion,
+                        calories: Math.round(randomFat.calories * scaleFactor),
+                        carbs: Math.round(randomFat.carbs * scaleFactor),
+                        protein: Math.round(randomFat.protein * scaleFactor),
+                        fat: Math.round(randomFat.fat * scaleFactor)
+                    });
+                    
+                    currentProtein += Math.round(randomFat.protein * scaleFactor);
+                    currentCarbs += Math.round(randomFat.carbs * scaleFactor);
+                    currentFat += Math.round(randomFat.fat * scaleFactor);
+                    currentCalories += Math.round(randomFat.calories * scaleFactor);
+                }
+            }
+            
+            // Calcular totais da refeição
+            const mealTotals = {
+                calories: currentCalories,
+                carbs: currentCarbs,
+                protein: currentProtein,
+                fat: currentFat
+            };
+            
+            return {
+                foods: selectedFoods,
+                totals: mealTotals
+            };
+        }
+        
+        // Função para gerar o plano alimentar completo
+        function generateMealPlan(calories, carbsPercentage, proteinPercentage, fatPercentage) {
+            // Calcular macros totais
+            const macros = calculateMacros(calories, carbsPercentage, proteinPercentage, fatPercentage);
+            
+            // Distribuir macros entre as refeições
+            const mealMacros = distributeMacros(calories, macros.carbsGrams, macros.proteinGrams, macros.fatGrams);
+            
+            // Gerar refeições
+            const breakfast = selectFoodsForMeal(
+                mealMacros.breakfast.carbs,
+                mealMacros.breakfast.protein,
+                mealMacros.breakfast.fat,
+                "breakfast"
+            );
+            
+            const lunch = selectFoodsForMeal(
+                mealMacros.lunch.carbs,
+                mealMacros.lunch.protein,
+                mealMacros.lunch.fat,
+                "lunch"
+            );
+            
+            const snack = selectFoodsForMeal(
+                mealMacros.snack.carbs,
+                mealMacros.snack.protein,
+                mealMacros.snack.fat,
+                "snack"
+            );
+            
+            const dinner = selectFoodsForMeal(
+                mealMacros.dinner.carbs,
+                mealMacros.dinner.protein,
+                mealMacros.dinner.fat,
+                "dinner"
+            );
+            
+            // Calcular totais diários
+            const dailyTotals = {
+                calories: breakfast.totals.calories + lunch.totals.calories + snack.totals.calories + dinner.totals.calories,
+                carbs: breakfast.totals.carbs + lunch.totals.carbs + snack.totals.carbs + dinner.totals.carbs,
+                protein: breakfast.totals.protein + lunch.totals.protein + snack.totals.protein + dinner.totals.protein,
+                fat: breakfast.totals.fat + lunch.totals.fat + snack.totals.fat + dinner.totals.fat
+            };
+            
+            // Atualizar o plano de refeições atual
+            currentMealPlan = {
+                targetCalories: calories,
+                targetMacros: macros,
+                dailyTotals: dailyTotals,
+                breakfast,
+                lunch,
+                snack,
+                dinner
+            };
+            
+            return currentMealPlan;
+        }
+        
+        // Função para renderizar o plano alimentar na interface
+        function renderMealPlan(plan) {
+            // Mostrar a seção de resultados
+            document.getElementById('resultsSection').classList.remove('hidden');
+            
+            // Atualizar resumo
+            document.getElementById('summaryCalories').textContent = `${plan.targetCalories} kcal`;
+            document.getElementById('summaryCarbs').textContent = `${plan.targetMacros.carbsGrams}g (${Math.round(plan.dailyTotals.carbs / plan.targetMacros.carbsGrams * 100)}%)`;
+            document.getElementById('summaryProtein').textContent = `${plan.targetMacros.proteinGrams}g (${Math.round(plan.dailyTotals.protein / plan.targetMacros.proteinGrams * 100)}%)`;
+            document.getElementById('summaryFat').textContent = `${plan.targetMacros.fatGrams}g (${Math.round(plan.dailyTotals.fat / plan.targetMacros.fatGrams * 100)}%)`;
+            
+            // Atualizar gráfico de macros
+            const carbsPercent = Math.round(plan.dailyTotals.carbs * 4 / plan.dailyTotals.calories * 100);
+            const proteinPercent = Math.round(plan.dailyTotals.protein * 4 / plan.dailyTotals.calories * 100);
+            const fatPercent = Math.round(plan.dailyTotals.fat * 9 / plan.dailyTotals.calories * 100);
+            
+            document.getElementById('chart-carbs').style.width = `${carbsPercent}%`;
+            document.getElementById('chart-protein').style.width = `${proteinPercent}%`;
+            document.getElementById('chart-fat').style.width = `${fatPercent}%`;
+            
+            // Renderizar cada refeição
+            renderMeal('breakfast', plan.breakfast);
+            renderMeal('lunch', plan.lunch);
+            renderMeal('snack', plan.snack);
+            renderMeal('dinner', plan.dinner);
+            
+            // Rolar para o resumo
+            document.getElementById('summaryCard').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Função para renderizar uma refeição específica
+        function renderMeal(mealId, mealData) {
+            // Atualizar macros no cabeçalho da refeição
+            document.getElementById(`${mealId}-carbs`).textContent = `${mealData.totals.carbs}g Carbs`;
+            document.getElementById(`${mealId}-protein`).textContent = `${mealData.totals.protein}g Prot`;
+            document.getElementById(`${mealId}-fat`).textContent = `${mealData.totals.fat}g Gord`;
+            
+            // Limpar lista de alimentos
+            const foodsList = document.getElementById(`${mealId}-foods`);
+            foodsList.innerHTML = '';
+            
+            // Adicionar alimentos à lista
+            mealData.foods.forEach((food, index) => {
+                const foodItem = document.createElement('li');
+                foodItem.className = 'food-item bg-gray-50 p-3 rounded-lg';
+                
+                foodItem.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-medium">${food.name}</h4>
+                            <p class="text-sm text-gray-600">${food.quantity}g - ${food.calories} kcal</p>
+                            <div class="flex gap-2 mt-1">
+                                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">${food.carbs}g Carbs</span>
+                                <span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full">${food.protein}g Prot</span>
+                                <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full">${food.fat}g Gord</span>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="edit-food-btn text-blue-600 hover:text-blue-800" data-meal="${mealId}" data-index="${index}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </button>
+                            <button class="remove-food-btn text-red-600 hover:text-red-800" data-meal="${mealId}" data-index="${index}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                foodsList.appendChild(foodItem);
+            });
+            
+            // Adicionar event listeners para os botões de editar e remover
+            document.querySelectorAll('.edit-food-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const meal = this.getAttribute('data-meal');
+                    const index = parseInt(this.getAttribute('data-index'));
+                    editFoodInMeal(meal, index);
+                });
+            });
+            
+            document.querySelectorAll('.remove-food-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const meal = this.getAttribute('data-meal');
+                    const index = parseInt(this.getAttribute('data-index'));
+                    removeFoodFromMeal(meal, index);
+                });
+            });
+        }
+        
+        // Função para editar um alimento em uma refeição
+        function editFoodInMeal(mealId, index) {
+            const meal = getMealById(mealId);
+            const food = meal.foods[index];
+            
+            // Abrir modal de adicionar alimento à refeição
+            currentMeal = mealId;
+            selectedFoodId = food.id;
+            editingFoodIndex = index;
+            
+            // Preencher os campos do modal
+            document.getElementById('foodQuantity').value = food.quantity;
+            
+            // Calcular valores nutricionais
+            const baseFood = foodDatabase.find(f => f.id === food.id);
+            if (baseFood) {
+                document.getElementById('selectedFoodName').textContent = baseFood.name;
+                updateCalculatedNutrition(baseFood, food.quantity);
+            }
+            
+            // Mostrar seção de alimento selecionado
+            document.getElementById('selectedFoodSection').classList.remove('hidden');
+            
+            // Abrir modal
+            document.getElementById('addToMealModal').style.display = 'block';
+            
+            // Filtrar a lista de alimentos para mostrar apenas o alimento selecionado
+            const mealFoodList = document.getElementById('mealFoodList');
+            mealFoodList.innerHTML = '';
+            
+            if (baseFood) {
+                const item = document.createElement('li');
+                item.className = 'py-3 px-4 bg-blue-50';
+                item.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">${baseFood.name}</p>
+                            <p class="text-sm text-gray-600">${getCategoryName(baseFood.category)} - ${baseFood.calories} kcal/100g</p>
+                        </div>
+                        <button class="select-food-btn px-2 py-1 bg-green-600 text-white text-xs rounded" data-id="${baseFood.id}">
+                            Selecionado
+                        </button>
+                    </div>
+                `;
+                mealFoodList.appendChild(item);
+            }
+        }
+        
+        // Função para remover um alimento de uma refeição
+        function removeFoodFromMeal(mealId, index) {
+            const meal = getMealById(mealId);
+            
+            // Remover o alimento
+            const removedFood = meal.foods.splice(index, 1)[0];
+            
+            // Recalcular totais
+            meal.totals.calories -= removedFood.calories;
+            meal.totals.carbs -= removedFood.carbs;
+            meal.totals.protein -= removedFood.protein;
+            meal.totals.fat -= removedFood.fat;
+            
+            // Atualizar a interface
+            renderMeal(mealId, meal);
+            
+            // Recalcular totais diários
+            updateDailyTotals();
+        }
+        
+        // Função para obter uma refeição pelo ID
+        function getMealById(mealId) {
+            switch (mealId) {
+                case 'breakfast': return currentMealPlan.breakfast;
+                case 'lunch': return currentMealPlan.lunch;
+                case 'snack': return currentMealPlan.snack;
+                case 'dinner': return currentMealPlan.dinner;
+                default: return null;
+            }
+        }
+        
+        // Função para atualizar os totais diários
+        function updateDailyTotals() {
+            const dailyTotals = {
+                calories: 0,
+                carbs: 0,
+                protein: 0,
+                fat: 0
+            };
+            
+            // Somar totais de todas as refeições
+            ['breakfast', 'lunch', 'snack', 'dinner'].forEach(mealId => {
+                const meal = getMealById(mealId);
+                dailyTotals.calories += meal.totals.calories;
+                dailyTotals.carbs += meal.totals.carbs;
+                dailyTotals.protein += meal.totals.protein;
+                dailyTotals.fat += meal.totals.fat;
+            });
+            
+            // Atualizar o objeto do plano atual
+            currentMealPlan.dailyTotals = dailyTotals;
+            
+            // Atualizar a interface
+            document.getElementById('summaryCalories').textContent = `${currentMealPlan.targetCalories} kcal`;
+            document.getElementById('summaryCarbs').textContent = `${currentMealPlan.targetMacros.carbsGrams}g (${Math.round(dailyTotals.carbs / currentMealPlan.targetMacros.carbsGrams * 100)}%)`;
+            document.getElementById('summaryProtein').textContent = `${currentMealPlan.targetMacros.proteinGrams}g (${Math.round(dailyTotals.protein / currentMealPlan.targetMacros.proteinGrams * 100)}%)`;
+            document.getElementById('summaryFat').textContent = `${currentMealPlan.targetMacros.fatGrams}g (${Math.round(dailyTotals.fat / currentMealPlan.targetMacros.fatGrams * 100)}%)`;
+            
+            // Atualizar gráfico de macros
+            const carbsPercent = Math.round(dailyTotals.carbs * 4 / dailyTotals.calories * 100);
+            const proteinPercent = Math.round(dailyTotals.protein * 4 / dailyTotals.calories * 100);
+            const fatPercent = Math.round(dailyTotals.fat * 9 / dailyTotals.calories * 100);
+            
+            document.getElementById('chart-carbs').style.width = `${carbsPercent}%`;
+            document.getElementById('chart-protein').style.width = `${proteinPercent}%`;
+            document.getElementById('chart-fat').style.width = `${fatPercent}%`;
+        }
+        
+        // Função para renderizar o banco de dados de alimentos
+        function renderFoodDatabase() {
+            const table = document.getElementById('foodDatabaseTable');
+            const searchTerm = document.getElementById('searchFood').value.toLowerCase();
+            const categoryFilter = document.getElementById('filterCategory').value;
+            
+            table.innerHTML = '';
+            
+            // Filtrar alimentos
+            let filteredFoods = foodDatabase;
+            
+            if (searchTerm) {
+                filteredFoods = filteredFoods.filter(food => 
+                    food.name.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (categoryFilter) {
+                filteredFoods = filteredFoods.filter(food => 
+                    food.category === categoryFilter
+                );
+            }
+            
+            // Renderizar alimentos filtrados
+            filteredFoods.forEach(food => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                row.innerHTML = `
+                    <td class="px-4 py-3 border-b">${food.name}</td>
+                    <td class="px-4 py-3 border-b">${getCategoryName(food.category)}</td>
+                    <td class="px-4 py-3 border-b">${food.portion}</td>
+                    <td class="px-4 py-3 border-b">${food.calories}</td>
+                    <td class="px-4 py-3 border-b">${food.carbs}</td>
+                    <td class="px-4 py-3 border-b">${food.protein}</td>
+                    <td class="px-4 py-3 border-b">${food.fat}</td>
+                    <td class="px-4 py-3 border-b text-center">
+                        <button class="edit-db-food-btn text-blue-600 hover:text-blue-800 mr-2" data-id="${food.id}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                        </button>
+                        <button class="delete-db-food-btn text-red-600 hover:text-red-800" data-id="${food.id}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </td>
+                `;
+                
+                table.appendChild(row);
+            });
+            
+            // Adicionar event listeners para os botões de editar e excluir
+            document.querySelectorAll('.edit-db-food-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const foodId = this.getAttribute('data-id');
+                    editDatabaseFood(foodId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-db-food-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const foodId = this.getAttribute('data-id');
+                    deleteDatabaseFood(foodId);
+                });
+            });
+        }
+        
+        // Função para editar um alimento no banco de dados
+        function editDatabaseFood(foodId) {
+            const food = foodDatabase.find(f => f.id === foodId);
+            if (!food) return;
+            
+            // Preencher o formulário
+            document.getElementById('foodId').value = food.id;
+            document.getElementById('foodName').value = food.name;
+            document.getElementById('foodCategory').value = food.category;
+            document.getElementById('foodPortion').value = food.portion;
+            document.getElementById('foodCalories').value = food.calories;
+            document.getElementById('foodCarbs').value = food.carbs;
+            document.getElementById('foodProtein').value = food.protein;
+            document.getElementById('foodFat').value = food.fat;
+            
+            // Atualizar título do modal
+            document.getElementById('foodModalTitle').textContent = 'Editar Alimento';
+            
+            // Abrir modal
+            document.getElementById('foodModal').style.display = 'block';
+        }
+        
+        // Função para excluir um alimento do banco de dados
+        function deleteDatabaseFood(foodId) {
+            if (confirm('Tem certeza que deseja excluir este alimento?')) {
+                foodDatabase = foodDatabase.filter(food => food.id !== foodId);
+                renderFoodDatabase();
+            }
+        }
+        
+        // Função para adicionar um alimento ao banco de dados
+        function addFoodToDatabase(food) {
+            // Se tem ID, é uma edição
+            if (food.id) {
+                const index = foodDatabase.findIndex(f => f.id === food.id);
+                if (index !== -1) {
+                    foodDatabase[index] = food;
+                }
+            } else {
+                // Caso contrário, é uma adição
+                food.id = generateId();
+                foodDatabase.push(food);
+            }
+            
+            renderFoodDatabase();
+        }
+        
+        // Função para adicionar um alimento a uma refeição
+        function addFoodToMeal(mealId, foodId, quantity) {
+            const meal = getMealById(mealId);
+            const baseFood = foodDatabase.find(f => f.id === foodId);
+            
+            if (!meal || !baseFood) return;
+            
+            // Calcular valores nutricionais com base na quantidade
+            const scaleFactor = quantity / 100;
+            const calories = Math.round(baseFood.calories * scaleFactor);
+            const carbs = Math.round(baseFood.carbs * scaleFactor);
+            const protein = Math.round(baseFood.protein * scaleFactor);
+            const fat = Math.round(baseFood.fat * scaleFactor);
+            
+            // Se estamos editando um alimento existente
+            if (editingFoodIndex >= 0) {
+                // Subtrair os valores antigos dos totais
+                const oldFood = meal.foods[editingFoodIndex];
+                meal.totals.calories -= oldFood.calories;
+                meal.totals.carbs -= oldFood.carbs;
+                meal.totals.protein -= oldFood.protein;
+                meal.totals.fat -= oldFood.fat;
+                
+                // Atualizar o alimento
+                meal.foods[editingFoodIndex] = {
+                    id: foodId,
+                    name: baseFood.name,
+                    quantity,
+                    calories,
+                    carbs,
+                    protein,
+                    fat
+                };
+                
+                // Resetar o índice de edição
+                editingFoodIndex = -1;
+            } else {
+                // Adicionar novo alimento
+                meal.foods.push({
+                    id: foodId,
+                    name: baseFood.name,
+                    quantity,
+                    calories,
+                    carbs,
+                    protein,
+                    fat
+                });
+            }
+            
+            // Atualizar totais da refeição
+            meal.totals.calories += calories;
+            meal.totals.carbs += carbs;
+            meal.totals.protein += protein;
+            meal.totals.fat += fat;
+            
+            // Atualizar a interface
+            renderMeal(mealId, meal);
+            
+            // Recalcular totais diários
+            updateDailyTotals();
+        }
+        
+        // Função para calcular valores nutricionais com base na quantidade
+        function updateCalculatedNutrition(food, quantity) {
+            const scaleFactor = quantity / 100;
+            
+            document.getElementById('calculatedCalories').textContent = `${Math.round(food.calories * scaleFactor)} kcal`;
+            document.getElementById('calculatedCarbs').textContent = `${Math.round(food.carbs * scaleFactor)}g`;
+            document.getElementById('calculatedProtein').textContent = `${Math.round(food.protein * scaleFactor)}g`;
+            document.getElementById('calculatedFat').textContent = `${Math.round(food.fat * scaleFactor)}g`;
+        }
+        
+        // Função para renderizar a lista de alimentos no modal de adicionar à refeição
+        function renderMealFoodList(searchTerm = '') {
+            const mealFoodList = document.getElementById('mealFoodList');
+            mealFoodList.innerHTML = '';
+            
+            // Filtrar alimentos
+            let filteredFoods = foodDatabase;
+            
+            if (searchTerm) {
+                filteredFoods = filteredFoods.filter(food => 
+                    food.name.toLowerCase().includes(searchTerm.toLowerCase())
+                );
+            }
+            
+            // Renderizar alimentos filtrados
+            filteredFoods.forEach(food => {
+                const item = document.createElement('li');
+                item.className = 'py-3 px-4 border-b hover:bg-gray-50';
+                
+                item.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-medium">${food.name}</p>
+                            <p class="text-sm text-gray-600">${getCategoryName(food.category)} - ${food.calories} kcal/100g</p>
+                        </div>
+                        <button class="select-food-btn px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700" data-id="${food.id}">
+                            Selecionar
+                        </button>
+                    </div>
+                `;
+                
+                mealFoodList.appendChild(item);
+            });
+            
+            // Adicionar event listeners para os botões de selecionar
+            document.querySelectorAll('.select-food-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const foodId = this.getAttribute('data-id');
+                    selectFoodForMeal(foodId);
+                });
+            });
+        }
+        
+        // Função para selecionar um alimento para a refeição
+        function selectFoodForMeal(foodId) {
+            selectedFoodId = foodId;
+            const food = foodDatabase.find(f => f.id === foodId);
+            
+            if (food) {
+                document.getElementById('selectedFoodName').textContent = food.name;
+                document.getElementById('foodQuantity').value = 100;
+                updateCalculatedNutrition(food, 100);
+                document.getElementById('selectedFoodSection').classList.remove('hidden');
+            }
+        }
+        
+        // Inicializar a aplicação
+        document.addEventListener('DOMContentLoaded', function() {
+            // Event listener para alternar entre as abas
+            document.getElementById('tab-planner').addEventListener('click', function() {
+                document.getElementById('tab-planner').classList.add('tab-active');
+                document.getElementById('tab-database').classList.remove('tab-active');
+                document.getElementById('content-planner').classList.remove('hidden');
+                document.getElementById('content-database').classList.add('hidden');
+            });
+            
+            document.getElementById('tab-database').addEventListener('click', function() {
+                document.getElementById('tab-database').classList.add('tab-active');
+                document.getElementById('tab-planner').classList.remove('tab-active');
+                document.getElementById('content-database').classList.remove('hidden');
+                document.getElementById('content-planner').classList.add('hidden');
+                renderFoodDatabase();
+            });
+            
+            // Event listener para o botão de gerar plano
+            document.getElementById('generateBtn').addEventListener('click', function() {
+                const calories = parseInt(document.getElementById('calories').value);
+                const carbsPercentage = parseInt(document.getElementById('carbs').value);
+                const proteinPercentage = parseInt(document.getElementById('protein').value);
+                const fatPercentage = parseInt(document.getElementById('fat').value);
+                
+                // Validar que a soma dos percentuais é 100%
+                if (carbsPercentage + proteinPercentage + fatPercentage !== 100) {
+                    document.getElementById('macroValidation').classList.remove('hidden');
+                    return;
+                }
+                
+                document.getElementById('macroValidation').classList.add('hidden');
+                
+                // Gerar e renderizar o plano
+                const plan = generateMealPlan(calories, carbsPercentage, proteinPercentage, fatPercentage);
+                renderMealPlan(plan);
+            });
+            
+            // Event listener para o botão de regenerar plano
+            document.getElementById('regenerateBtn').addEventListener('click', function() {
+                const calories = parseInt(document.getElementById('calories').value);
+                const carbsPercentage = parseInt(document.getElementById('carbs').value);
+                const proteinPercentage = parseInt(document.getElementById('protein').value);
+                const fatPercentage = parseInt(document.getElementById('fat').value);
+                
+                // Gerar e renderizar o plano
+                const plan = generateMealPlan(calories, carbsPercentage, proteinPercentage, fatPercentage);
+                renderMealPlan(plan);
+            });
+            
+            // Event listener para o botão de imprimir
+            document.getElementById('printBtn').addEventListener('click', function() {
+                window.print();
+            });
+            
+            // Event listeners para os botões de adicionar alimento às refeições
+            document.querySelectorAll('.add-food-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    currentMeal = this.getAttribute('data-meal');
+                    selectedFoodId = '';
+                    editingFoodIndex = -1;
+                    
+                    // Limpar e mostrar o modal
+                    document.getElementById('searchMealFood').value = '';
+                    document.getElementById('selectedFoodSection').classList.add('hidden');
+                    renderMealFoodList();
+                    document.getElementById('addToMealModal').style.display = 'block';
+                });
+            });
+            
+            // Event listener para o botão de adicionar alimento ao banco de dados
+            document.getElementById('addFoodBtn').addEventListener('click', function() {
+                // Limpar o formulário
+                document.getElementById('foodId').value = '';
+                document.getElementById('foodName').value = '';
+                document.getElementById('foodCategory').value = 'protein';
+                document.getElementById('foodPortion').value = '100g';
+                document.getElementById('foodCalories').value = '';
+                document.getElementById('foodCarbs').value = '';
+                document.getElementById('foodProtein').value = '';
+                document.getElementById('foodFat').value = '';
+                
+                // Atualizar título do modal
+                document.getElementById('foodModalTitle').textContent = 'Adicionar Alimento';
+                
+                // Abrir modal
+                document.getElementById('foodModal').style.display = 'block';
+            });
+            
+            // Event listener para o formulário de alimento
+            document.getElementById('foodForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const food = {
+                    id: document.getElementById('foodId').value,
+                    name: document.getElementById('foodName').value,
+                    category: document.getElementById('foodCategory').value,
+                    portion: document.getElementById('foodPortion').value,
+                    calories: parseInt(document.getElementById('foodCalories').value),
+                    carbs: parseFloat(document.getElementById('foodCarbs').value),
+                    protein: parseFloat(document.getElementById('foodProtein').value),
+                    fat: parseFloat(document.getElementById('foodFat').value)
+                };
+                
+                addFoodToDatabase(food);
+                document.getElementById('foodModal').style.display = 'none';
+            });
+            
+            // Event listener para o botão de adicionar alimento à refeição
+            document.getElementById('addToMealBtn').addEventListener('click', function() {
+                if (selectedFoodId && currentMeal) {
+                    const quantity = parseInt(document.getElementById('foodQuantity').value);
+                    addFoodToMeal(currentMeal, selectedFoodId, quantity);
+                    document.getElementById('addToMealModal').style.display = 'none';
+                }
+            });
+            
+            // Event listener para o campo de busca de alimentos no modal de refeição
+            document.getElementById('searchMealFood').addEventListener('input', function() {
+                renderMealFoodList(this.value);
+            });
+            
+            // Event listener para o campo de quantidade de alimento
+            document.getElementById('foodQuantity').addEventListener('input', function() {
+                if (selectedFoodId) {
+                    const food = foodDatabase.find(f => f.id === selectedFoodId);
+                    if (food) {
+                        updateCalculatedNutrition(food, parseInt(this.value));
+                    }
+                }
+            });
+            
+            // Event listeners para os campos de busca e filtro do banco de dados
+            document.getElementById('searchFood').addEventListener('input', renderFoodDatabase);
+            document.getElementById('filterCategory').addEventListener('change', renderFoodDatabase);
+            
+            // Event listeners para fechar modais
+            document.getElementById('closeFoodModal').addEventListener('click', function() {
+                document.getElementById('foodModal').style.display = 'none';
+            });
+            
+            document.getElementById('closeAddToMealModal').addEventListener('click', function() {
+                document.getElementById('addToMealModal').style.display = 'none';
+            });
+            
+            document.getElementById('cancelFoodBtn').addEventListener('click', function() {
+                document.getElementById('foodModal').style.display = 'none';
+            });
+            
+            // Fechar modais ao clicar fora deles
+            window.addEventListener('click', function(e) {
+                if (e.target.classList.contains('modal')) {
+                    e.target.style.display = 'none';
+                }
+            });
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9686ebefc04af18e',t:'MTc1NDA2Nzk0MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
